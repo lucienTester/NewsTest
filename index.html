@@ -1,780 +1,188 @@
 <!DOCTYPE html>
-<html lang="zh-CN" class="scroll-smooth">
+<html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 核心人员动态周报 · 总入口与归档</title>
-  <!-- 加载 Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- 加载 Inter 与 Noto Serif SC / Noto Sans SC 字体 -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
-
-  <script>
-    // 配置 Tailwind 深色模式与编辑部纸质配色主题
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            paper: '#F7F6F2',
-            surface: '#FFFFFF',
-            ink: '#18181B',
-            muted: '#52525B',
-            line: '#E4E4E7',
-            brand: '#2563EB'
-          },
-          fontFamily: {
-            sans: ['"Inter"', '"Noto Sans SC"', 'system-ui', '-apple-system', 'sans-serif'],
-            serif: ['"Noto Serif SC"', 'Georgia', 'serif']
-          },
-          boxShadow: {
-            card: '0 1px 2px rgba(24,24,27,0.04), 0 6px 20px rgba(24,24,27,0.03)',
-            hover: '0 6px 18px rgba(24,24,27,0.06), 0 12px 28px rgba(24,24,27,0.04)'
-          }
-        }
-      }
-    };
-  </script>
-
+  <title>AI 核心人员动态周报</title>
   <style>
+    :root {
+      --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #64748b;
+      --border: #e2e8f0; --accent: #2563eb; --accent-soft: #eff6ff;
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120; --card: #111827; --text: #f1f5f9; --muted: #94a3b8;
+      --border: #1e293b; --accent: #60a5fa; --accent-soft: #1e3a8a33;
+    }
+    * { box-sizing: border-box; }
     body {
-      font-feature-settings: "kern" 1, "liga" 1;
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.6;
     }
-
-    .dot-grid {
-      background-image: radial-gradient(rgba(161, 161, 170, 0.28) 0.75px, transparent 0.75px);
-      background-size: 18px 18px;
+    header {
+      position: sticky; top: 0; z-index: 10; background: var(--card);
+      border-bottom: 1px solid var(--border); padding: 14px 20px;
     }
-
-    .dark .dot-grid {
-      background-image: radial-gradient(rgba(113, 113, 122, 0.24) 0.75px, transparent 0.75px);
+    .nav {
+      max-width: 960px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px;
     }
-
-    /* 打印与 PDF 导出优化 */
-    @media print {
-      body {
-        background: #FFFFFF !important;
-        color: #000000 !important;
-      }
-      .no-print {
-        display: none !important;
-      }
-      .print-card {
-        break-inside: avoid;
-        box-shadow: none !important;
-        border: 1px solid #D4D4D8 !important;
-        background: #FFFFFF !important;
-        color: #000000 !important;
-      }
-      main {
-        padding-top: 0 !important;
-        max-width: 100% !important;
-      }
+    .brand { font-size: 18px; font-weight: 700; cursor: pointer; }
+    .meta { font-size: 12px; color: var(--muted); }
+    .btn {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 13px;
     }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    main { max-width: 960px; margin: 24px auto; padding: 0 20px 60px; }
+    .search-bar {
+      width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-size: 14px; margin-bottom: 20px;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px; transition: transform .15s, border-color .15s;
+    }
+    .week-card { cursor: pointer; }
+    .week-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 24px; }
+    .day-title {
+      font-size: 15px; font-weight: 700; color: var(--accent);
+      margin: 28px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border);
+    }
+    .item-card { margin-bottom: 14px; }
+    .item-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+    .badge {
+      font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .tag { font-size: 12px; color: var(--muted); }
+    .headline { font-size: 16px; font-weight: 700; margin: 6px 0; }
+    .summary { font-size: 14px; margin: 6px 0; }
+    .impact { font-size: 13px; color: var(--muted); background: var(--bg); padding: 8px 12px; border-radius: 8px; margin-top: 8px; }
+    .empty { text-align: center; padding: 60px 20px; color: var(--muted); }
   </style>
 </head>
-<body class="min-h-screen bg-paper text-ink antialiased transition-colors duration-200 dark:bg-zinc-950 dark:text-zinc-100">
-
-  <!-- 顶部品牌导航栏 -->
-  <header class="no-print sticky top-0 z-40 border-b border-line/80 bg-paper/90 backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-950/90">
-    <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-      <button
-        type="button"
-        onclick="goHome()"
-        class="flex items-center gap-2.5 text-left transition hover:opacity-80"
-        title="返回总入口"
-      >
-        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-ink text-xs font-bold text-paper dark:bg-zinc-100 dark:text-zinc-900">AI</span>
-        <div>
-          <span class="block text-sm font-bold leading-tight tracking-tight">AI 核心人员动态周报</span>
-          <span class="hidden text-[11px] text-muted dark:text-zinc-400 sm:block">X/xAI · Anthropic · OpenAI · Google · NVIDIA · Apple · Microsoft</span>
-        </div>
-      </button>
-
-      <div class="flex items-center gap-2">
-        <!-- 深色模式切换按钮 -->
-        <button
-          id="theme-toggle"
-          type="button"
-          onclick="toggleTheme()"
-          class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-surface text-ink transition hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
-          aria-label="切换深色模式"
-          title="切换深浅色主题"
-        >
-          <svg id="icon-moon" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
-          </svg>
-          <svg id="icon-sun" class="hidden h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="5" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
-          </svg>
-        </button>
-
-        <!-- 顶部返回总入口按钮（仅在周报详情视图显示） -->
-        <button
-          id="header-home-btn"
-          type="button"
-          onclick="goHome()"
-          class="hidden items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-2 text-xs font-medium text-ink transition hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
-        >
-          <span>← 总入口</span>
-        </button>
+<body>
+  <header>
+    <div class="nav">
+      <div>
+        <div class="brand" onclick="showHub()">AI 核心人员动态周报</div>
+        <div class="meta" id="updatedAt">正在加载最新数据...</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn" id="backBtn" style="display:none;" onclick="showHub()">← 返回总入口</button>
+        <button class="btn" onclick="toggleTheme()">切换深浅色</button>
       </div>
     </div>
   </header>
 
-  <!-- 主应用容器：SPA 视图由 JS 渲染 -->
-  <main class="mx-auto max-w-6xl px-4 pt-6 pb-20 sm:px-6 sm:pt-10 lg:px-8">
-
-    <!-- 视图 A：总入口 / 归档大厅 -->
-    <section id="view-home" class="space-y-10">
-      <!-- 报头横幅 -->
-      <div class="dot-grid rounded-2xl border border-line bg-surface p-6 shadow-card dark:border-zinc-800 dark:bg-zinc-900/90 sm:p-10">
-        <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-          <div class="max-w-3xl">
-            <div class="mb-3 flex flex-wrap items-center gap-2 text-xs font-medium">
-              <span class="rounded-full bg-brand/10 px-3 py-1 text-brand dark:bg-blue-500/20 dark:text-blue-300">Weekly Intelligence Brief</span>
-              <span class="rounded-full border border-line px-3 py-1 text-muted dark:border-zinc-700 dark:text-zinc-400">7 家头部科技公司负责人追踪</span>
-            </div>
-            <h1 class="font-serif text-2xl font-bold tracking-tight sm:text-4xl">
-              AI 核心人员动态周报
-            </h1>
-            <p class="mt-3 text-sm leading-7 text-muted dark:text-zinc-300 sm:text-base">
-              持续聚合 X/xAI、Anthropic、OpenAI、Google、NVIDIA、Apple 与 Microsoft 核心负责人的公开表态、技术路线与舆论焦点。每周合成一个独立可读页面，支持按公司筛选、全文检索与打印归档。
-            </p>
-          </div>
-
-          <!-- 全局搜索框 -->
-          <div class="w-full lg:w-80">
-            <label for="global-search" class="sr-only">搜索周报动态</label>
-            <div class="relative">
-              <svg class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted dark:text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <circle cx="11" cy="11" r="8" />
-                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35" />
-              </svg>
-              <input
-                id="global-search"
-                type="search"
-                placeholder="跨期搜索关键词（如 GB300、RSI、纳帕谷）…"
-                oninput="handleGlobalSearch(this.value)"
-                class="w-full rounded-xl border border-line bg-paper py-2.5 pr-4 pl-10 text-sm text-ink placeholder:text-zinc-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 全局搜索结果区（有输入时动态出现） -->
-      <div id="global-search-results" class="hidden space-y-3 rounded-2xl border border-blue-200 bg-blue-50/50 p-5 dark:border-blue-900/50 dark:bg-blue-950/20">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold text-ink dark:text-zinc-100">
-            全局检索结果（<span id="global-search-count">0</span>）
-          </h2>
-          <button type="button" onclick="clearGlobalSearch()" class="text-xs font-medium text-brand hover:underline">清除搜索</button>
-        </div>
-        <div id="global-search-list" class="grid gap-3 md:grid-cols-2"></div>
-      </div>
-
-      <!-- 主体双栏：左周报归档列表 + 右监控名单总览 -->
-      <div class="grid gap-8 lg:grid-cols-12">
-        <!-- 左侧：周报归档列表 -->
-        <div class="space-y-4 lg:col-span-7">
-          <div class="flex items-end justify-between">
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-widest text-muted dark:text-zinc-400">ISSUE ARCHIVE</p>
-              <h2 class="mt-0.5 font-serif text-xl font-bold">周报归档列表</h2>
-            </div>
-            <span class="text-xs text-muted dark:text-zinc-400">共 2 期已合成</span>
-          </div>
-
-          <div id="archive-cards" class="space-y-4">
-            <!-- JS 动态渲染归档卡片 -->
-          </div>
-        </div>
-
-        <!-- 右侧：监控名单总览紧凑表格 -->
-        <aside class="space-y-4 lg:col-span-5">
-          <div>
-            <p class="text-xs font-semibold uppercase tracking-widest text-muted dark:text-zinc-400">WATCHLIST</p>
-            <h2 class="mt-0.5 font-serif text-xl font-bold">监控名单总览</h2>
-          </div>
-
-          <div class="overflow-hidden rounded-2xl border border-line bg-surface shadow-card dark:border-zinc-800 dark:bg-zinc-900">
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs">
-                <thead class="border-b border-line bg-zinc-50 text-muted dark:border-zinc-800 dark:bg-zinc-800/60 dark:text-zinc-400">
-                  <tr>
-                    <th class="px-4 py-3 font-semibold">公司</th>
-                    <th class="px-3 py-3 font-semibold">核心人物</th>
-                    <th class="px-4 py-3 font-semibold">主要观察维度</th>
-                  </tr>
-                </thead>
-                <tbody id="watchlist-tbody" class="divide-y divide-line dark:divide-zinc-800">
-                  <!-- JS 动态渲染监控表格 -->
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </aside>
-      </div>
-    </section>
-
-    <!-- 视图 B：每周合成单页视图 -->
-    <section id="view-issue" class="hidden space-y-6">
-      <!-- 期号顶部栏 -->
-      <div class="print-card rounded-2xl border border-line bg-surface p-6 shadow-card dark:border-zinc-800 dark:bg-zinc-900 sm:p-8">
-        <div class="no-print mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4 dark:border-zinc-800">
-          <button
-            type="button"
-            onclick="goHome()"
-            class="inline-flex items-center gap-1.5 rounded-lg border border-line bg-paper px-3.5 py-2 text-xs font-semibold text-ink transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800"
-          >
-            <span>← 返回总入口</span>
-          </button>
-
-          <button
-            type="button"
-            onclick="window.print()"
-            class="inline-flex items-center gap-1.5 rounded-lg bg-ink px-3.5 py-2 text-xs font-semibold text-paper transition hover:opacity-90 dark:bg-zinc-100 dark:text-zinc-900"
-          >
-            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z" />
-            </svg>
-            <span>打印 / 导出 PDF</span>
-          </button>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2 text-xs font-medium">
-          <span id="issue-badge" class="rounded-full bg-brand px-3 py-1 text-white"></span>
-          <span id="issue-dates" class="rounded-full border border-line px-3 py-1 text-muted dark:border-zinc-700 dark:text-zinc-400"></span>
-          <span id="issue-stats" class="rounded-full border border-line px-3 py-1 text-muted dark:border-zinc-700 dark:text-zinc-400"></span>
-        </div>
-
-        <h1 id="issue-title" class="mt-3 font-serif text-2xl font-bold tracking-tight sm:text-3xl"></h1>
-        <p id="issue-summary" class="mt-2.5 max-w-4xl text-sm leading-7 text-muted dark:text-zinc-300 sm:text-base"></p>
-      </div>
-
-      <!-- 工具栏：公司筛选标签 + 当期搜索 + 人物快捷锚点 -->
-      <div class="no-print space-y-3 rounded-2xl border border-line bg-surface p-4 shadow-card dark:border-zinc-800 dark:bg-zinc-900 sm:p-5">
-        <div class="flex flex-col justify-between gap-3 md:flex-row md:items-center">
-          <!-- 公司筛选标签 -->
-          <div id="company-filters" class="flex flex-wrap gap-1.5">
-            <!-- JS 动态渲染 -->
-          </div>
-
-          <!-- 页内关键词筛选 -->
-          <div class="relative w-full md:w-64">
-            <svg class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted dark:text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <circle cx="11" cy="11" r="8" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35" />
-            </svg>
-            <input
-              id="issue-search"
-              type="search"
-              placeholder="筛选本期动态关键词…"
-              oninput="handleIssueSearch(this.value)"
-              class="w-full rounded-lg border border-line bg-paper py-1.5 pr-3 pl-9 text-xs text-ink placeholder:text-zinc-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 sm:text-sm"
-            />
-          </div>
-        </div>
-
-        <!-- 快捷锚点导航 -->
-        <div class="flex flex-wrap items-center gap-2 border-t border-line pt-3 text-xs dark:border-zinc-800">
-          <span class="font-medium text-muted dark:text-zinc-400">快速跳转：</span>
-          <div id="person-anchors" class="flex flex-wrap gap-1.5"></div>
-        </div>
-      </div>
-
-      <!-- 当期动态卡片流 -->
-      <div id="issue-entries" class="space-y-5">
-        <!-- JS 动态渲染 -->
-      </div>
-
-      <!-- 空搜索结果提示 -->
-      <div id="issue-empty" class="hidden rounded-2xl border border-dashed border-line bg-surface p-10 text-center text-sm text-muted dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
-        没有找到符合当前筛选条件的动态条目。
-      </div>
-    </section>
-  </main>
-
-  <footer class="border-t border-line py-6 text-center text-xs text-muted dark:border-zinc-800 dark:text-zinc-500">
-    <div class="mx-auto max-w-6xl px-4">
-      AI 核心人员动态周报 · 静态单文件 SPA 应用 · 支持本地直接打开与打印导出 PDF
-    </div>
-  </footer>
+  <main id="app"></main>
 
   <script>
-    // 1. 监控名单元数据（7 家公司负责人）
-    const WATCHLIST = [
-      { key: 'x', company: 'X / xAI', person: '埃隆·马斯克（Elon Musk）', focus: 'Grok 迭代、Colossus 2 算力、X 平台改版、政策与舆论', badge: 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' },
-      { key: 'microsoft', company: 'Microsoft', person: '萨提亚·纳德拉（Satya Nadella）', focus: '企业级 AI、网络防御成本、模型编排生态', badge: 'bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200' },
-      { key: 'anthropic', company: 'Anthropic', person: '达里奥·阿莫代伊（Dario Amodei）', focus: '安全边界、RSI 风险评估、模型发布准则', badge: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200' },
-      { key: 'openai', company: 'OpenAI', person: '山姆·奥特曼（Sam Altman）', focus: 'AI 治理与监管提案、算力基建、商业化节奏', badge: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200' },
-      { key: 'google', company: 'Google', person: '桑达尔·皮查伊（Sundar Pichai）', focus: 'Gemini 多模态、TPU 架构、高层决策与搜索落地', badge: 'bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200' },
-      { key: 'nvidia', company: 'NVIDIA', person: '黄仁勋（Jensen Huang）', focus: 'AI 芯片路线、国会听证与外部审查、供应合规', badge: 'bg-lime-100 text-lime-800 dark:bg-lime-900/50 dark:text-lime-200' },
-      { key: 'apple', company: 'Apple', person: '蒂姆·库克（Tim Cook）', focus: '端侧 AI、隐私优先原则、生态护城河定位', badge: 'bg-zinc-200 text-zinc-800 dark:bg-zinc-700 dark:text-zinc-100' }
-    ];
+    let store = { updated_at: "", weeks: [] };
+    let currentWeekId = null;
+    let activeCompany = "全部";
+    let searchQuery = "";
 
-    // 2. 周报完整数据（第51周 & 第49周）
-    const ISSUES = [
-      {
-        id: '2026-w51',
-        label: '2026年第51周',
-        badge: '最新一期 · W51',
-        isLatest: true,
-        dates: '12月15日 – 12月22日',
-        title: 'AI 核心人员动态周报（2026年第51周）',
-        summary: '本周完整收录 7 家头部科技公司负责人的最新发言与舆论焦点：马斯克拟移除 X 主信息流互动计数并披露 xAI 1.8T/3.6T 模型进度；纳德拉警示 AI 带来网络防御“永久性税负”；阿莫代伊回应灾难性风险与 RSI；奥特曼、皮查伊、黄仁勋则分别处于能源庄园、高层决策传闻与国会审查的聚光灯下。',
-        entries: [
-          {
-            companyKey: 'x',
-            company: 'X / xAI',
-            person: '埃隆·马斯克（Elon Musk）',
-            date: '2026年12月20日 – 22日',
-            tags: ['X 改版', 'xAI 训练', 'SpaceX'],
-            items: [
-              {
-                heading: '1. 主信息流拟移除互动计数',
-                body: '12月20日回应 Bill Ackman 提问时表示，X 计划将点赞、转发、回复、引用和浏览量等互动数据从主信息流中移除，以减少视觉噪音；点开单条帖子仍可见相关数据。目前未给出全量上线时间表，但称用户可自行调回显示。'
-              },
-              {
-                heading: '2. xAI 模型训练进度',
-                body: '据公开动态披露，xAI 的 1.8T 参数循环架构模型（looped model）预计本周结束训练，随后将准备启动 3.6T 版本训练。'
-              },
-              {
-                heading: '3. 回应“Trump Accounts”与 SpaceX 股票发放',
-                body: '围绕面向儿童的“Trump Accounts”安排及 2 股 SpaceX 股票发放事宜，马斯克在 X 向家长承诺如接收股票遇到问题可向他反馈，将尽快处理。'
-              }
-            ]
-          },
-          {
-            companyKey: 'microsoft',
-            company: 'Microsoft',
-            person: '萨提亚·纳德拉（Satya Nadella）',
-            date: '2026年12月21日',
-            tags: ['网络安全', '企业 AI', '算力定价'],
-            items: [
-              {
-                heading: '警示 AI 抬升网络攻防门槛，带来防御“永久性税负”',
-                body: '纳德拉发文警告，借助 AI 的攻击者能力大幅跃升，可能迫使全行业承担网络防御“永久性税负”。他呼吁建立能编排并调用所有领先前沿模型的防御系统，并按接近算力成本的方式向全经济体防御方定价。'
-              }
-            ]
-          },
-          {
-            companyKey: 'anthropic',
-            company: 'Anthropic',
-            person: '达里奥·阿莫代伊（Dario Amodei）',
-            date: '2026年12月10日 – 19日',
-            tags: ['AI 安全', 'RSI', '风险报告'],
-            items: [
-              {
-                heading: '淡化“毁灭概率 10%”说法，重申警惕黑盒与 RSI',
-                body: '12月19日淡化“AI 毁灭人类概率达 10%”的说法；此前 12月10日 Anthropic 风险报告将某类灾难性行为风险从“低”调整为“不确定”。12月13日 CBS《60 分钟》访谈中，他强调须警惕模型内部“黑盒”与递归自我改进（RSI），同时表示当前已发布模型中没有“风险高到不能发布”的版本。'
-              }
-            ]
-          },
-          {
-            companyKey: 'openai',
-            company: 'OpenAI',
-            person: '山姆·奥特曼（Sam Altman）',
-            date: '2026年12月21日 – 22日',
-            tags: ['能源基建', '舆论焦点'],
-            items: [
-              {
-                heading: '纳帕谷庄园投入至少 3,000 万美元引发讨论',
-                body: '媒体报道其向加州纳帕谷庄园投入至少 3,000 万美元（涵盖能源设施等工程），引发外界关于“防备 AI 末日”的联想与讨论；OpenAI 发言人随后回应称，将该工程与末日准备挂钩纯属猜测。'
-              }
-            ]
-          },
-          {
-            companyKey: 'google',
-            company: 'Google',
-            person: '桑达尔·皮查伊（Sundar Pichai）',
-            date: '2026年12月21日',
-            tags: ['高层治理', 'AGI 战略'],
-            items: [
-              {
-                heading: '内部 AI 决策权传闻发酵',
-                body: '《金融时报》相关报道称联合创始人谢尔盖·布林（Sergey Brin）在 AI 事务中影响力极大，导致皮查伊在部分决策上“被排除在外”。不过消息人士称皮查伊仍参与公司级决策，哈萨比斯（Demis Hassabis）也否认了离开谷歌的传闻。'
-              }
-            ]
-          },
-          {
-            companyKey: 'nvidia',
-            company: 'NVIDIA',
-            person: '黄仁勋（Jensen Huang）',
-            date: '2026年12月1日 – 21日',
-            tags: ['国会听证', '外部审查', '市场情绪'],
-            items: [
-              {
-                heading: '闭门听证后外部审查与舆论风波影响市场情绪',
-                body: '在 12月1日赴国会山参加闭门听证后，外部审查与舆论风波持续影响市场情绪，被部分分析师视为 2027 年英伟达面临的最大风险之一（相比之下，AI 算力需求本身暂无需担忧）。'
-              }
-            ]
-          },
-          {
-            companyKey: 'apple',
-            company: 'Apple',
-            person: '蒂姆·库克（Tim Cook）',
-            date: '截至 2026年12月22日',
-            tags: ['隐私优先', '生态护城河'],
-            items: [
-              {
-                heading: '近期暂无新的 AI 公开表态',
-                body: '截至 12月22日，库克近期暂无新的 AI 公开言论；公开定调延续此前强调的隐私优先原则与苹果自身生态护城河定位。'
-              }
-            ]
-          }
-        ]
-      },
-      {
-        id: '2026-w49',
-        label: '2026年第49周',
-        badge: '历史专题 · W49',
-        isLatest: false,
-        dates: '12月1日 – 12月7日',
-        title: 'AI 核心人员动态周报（2026年第49周 · 专题回顾）',
-        summary: '月初核心聚焦于马斯克在 X 上围绕 Grok 推理算力租赁、Colossus 2 超算集群分工、GPU 租赁价格分化行情的技术发声，以及围绕 USAID 对外援助争议与比尔·盖茨的公开交锋。',
-        entries: [
-          {
-            companyKey: 'x',
-            company: 'X / xAI',
-            person: '埃隆·马斯克（Elon Musk）',
-            date: '2026年12月5日',
-            tags: ['GB300 算力', 'Colossus 2', 'SemiAnalysis'],
-            items: [
-              {
-                heading: '1. 公开征集 Nvidia GB300 算力承接 Grok 推理',
-                body: '马斯克发帖向 GPU 算力提供商公开喊话，希望直接对接并租赁现成的 AI 算力（尤其是已上线的 Nvidia GB300 资源）用于 Grok 推理工作负载，从而释放 SpaceX 自有 Colossus 2 集群专攻下一代模型训练。'
-              },
-              {
-                heading: '2. 剖析 GPU 算力租赁行情分化',
-                body: '在回应半导体研究机构 SemiAnalysis 关于部分 GPU 租赁合约价格月环比下滑的讨论时，马斯克指出市场走势分化显著：具备高带宽/高速互联的大型集群价格显著上涨，而约 5,000 张 GPU 以下、对延迟不敏感的小规模算力块价格则在下降。'
-              },
-              {
-                heading: '3. 回应比尔·盖茨与 USAID 争议',
-                body: '针对比尔·盖茨在采访中批评削减 USAID 对全球弱势群体的影响，马斯克转发声称 USAID 向盖茨相关机构输送超 90 亿美元资金的帖子，并在上方评论指责盖茨想把 USAID 据为己有。'
-              }
-            ]
-          }
-        ]
+    function toggleTheme() {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("theme", next);
+    }
+    if (localStorage.getItem("theme") === "dark") document.documentElement.setAttribute("data-theme", "dark");
+
+    async function loadData() {
+      try {
+        const res = await fetch(`./data.json?t=${Date.now()}`);
+        if (!res.ok) throw new Error("暂无 data.json");
+        store = await res.json();
+        document.getElementById("updatedAt").textContent = `最近自动更新：${store.updated_at || "刚刚"}`;
+        showHub();
+      } catch (e) {
+        document.getElementById("updatedAt").textContent = "等待首次自动抓取";
+        document.getElementById("app").innerHTML = `
+          <div class="empty">
+            <h3>尚未生成数据文件 (data.json)</h3>
+            <p>请前往 GitHub 仓库的 <b>Actions → Daily AI Leaders Digest</b> 点击 <b>Run workflow</b> 触发首次抓取，约 1 分钟后刷新本页即可看到内容。</p>
+          </div>`;
       }
-    ];
+    }
 
-    // 3. 当前 SPA 状态
-    const state = {
-      view: 'home',
-      currentIssueId: null,
-      selectedCompany: 'all',
-      issueQuery: ''
-    };
+    function showHub() {
+      currentWeekId = null;
+      document.getElementById("backBtn").style.display = "none";
+      const app = document.getElementById("app");
+      const q = searchQuery.trim().toLowerCase();
 
-    // 辅助函数：统计字数与条目数
-    function getIssueStats(issue) {
-      let itemCount = 0;
-      let charCount = issue.summary.length;
-      issue.entries.forEach((entry) => {
-        itemCount += entry.items.length;
-        entry.items.forEach((it) => {
-          charCount += (it.heading.length + it.body.length);
+      let html = `<input class="search-bar" placeholder="搜索人物、公司或关键词（支持跨周检索）..." value="${searchQuery}" oninput="searchQuery=this.value; showHub();" />`;
+
+      if (q) {
+        const matches = [];
+        store.weeks.forEach(w => w.days.forEach(d => d.items.forEach(it => {
+          const blob = `${it.company} ${it.leader} ${it.headline} ${it.summary} ${it.impact}`.toLowerCase();
+          if (blob.includes(q)) matches.push({ ...it, date: d.date, weekTitle: w.title });
+        })));
+        html += `<h3>搜索结果（${matches.length} 条）</h3>`;
+        html += matches.length ? matches.map(it => renderItem(it, `${it.date} · ${it.weekTitle}`)).join("") : `<div class="empty">未找到匹配内容</div>`;
+      } else {
+        html += `<h3>周报归档总入口</h3><div class="grid">`;
+        store.weeks.forEach(w => {
+          const totalItems = w.days.reduce((sum, d) => sum + d.items.length, 0);
+          const dates = w.days.map(d => d.date);
+          const range = dates.length > 1 ? `${dates[dates.length - 1]} 至 ${dates[0]}` : (dates[0] || "");
+          html += `
+            <div class="card week-card" onclick="showWeek('${w.id}')">
+              <div style="font-size:17px;font-weight:700;margin-bottom:6px;">${w.title}</div>
+              <div class="meta">${range}</div>
+              <div style="margin-top:12px;font-size:13px;">已收录 <b>${w.days.length}</b> 天 · 共 <b>${totalItems}</b> 条核心动态 →</div>
+            </div>`;
         });
-      });
-      return { itemCount, charCount, personCount: issue.entries.length };
-    }
-
-    function getCompanyMeta(key) {
-      return WATCHLIST.find((w) => w.key === key) || { company: key, badge: 'bg-zinc-200 text-zinc-800' };
-    }
-
-    // 4. 渲染总入口视图
-    function renderHome() {
-      const archiveEl = document.getElementById('archive-cards');
-      archiveEl.innerHTML = ISSUES.map((issue) => {
-        const stats = getIssueStats(issue);
-        const highlightClass = issue.isLatest
-          ? 'border-brand/40 ring-1 ring-brand/15 dark:border-blue-500/40 dark:ring-blue-500/20'
-          : 'border-line dark:border-zinc-800';
-        const badgeClass = issue.isLatest
-          ? 'bg-brand text-white'
-          : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300';
-
-        return `
-          <article
-            onclick="openIssue('${issue.id}')"
-            class="group cursor-pointer rounded-2xl border ${highlightClass} bg-surface p-6 shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-hover dark:bg-zinc-900"
-          >
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-2 text-xs font-medium">
-                <span class="rounded-full px-3 py-1 ${badgeClass}">${issue.badge}</span>
-                <span class="text-muted dark:text-zinc-400">${issue.dates}</span>
-              </div>
-              <span class="text-xs font-semibold text-brand transition group-hover:translate-x-0.5">进入阅读 →</span>
-            </div>
-            <h3 class="mt-3 font-serif text-lg font-bold text-ink dark:text-zinc-100 sm:text-xl">
-              ${issue.title}
-            </h3>
-            <p class="mt-2 line-clamp-3 text-sm leading-7 text-muted dark:text-zinc-300">
-              ${issue.summary}
-            </p>
-            <div class="mt-4 flex flex-wrap items-center gap-4 border-t border-line pt-3 text-xs text-muted dark:border-zinc-800 dark:text-zinc-400">
-              <span>涵盖 ${stats.personCount} 位核心人物</span>
-              <span>${stats.itemCount} 条动态</span>
-              <span>约 ${stats.charCount} 字</span>
-            </div>
-          </article>
-        `;
-      }).join('');
-
-      const tbody = document.getElementById('watchlist-tbody');
-      tbody.innerHTML = WATCHLIST.map((row) => `
-        <tr class="transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
-          <td class="whitespace-nowrap px-4 py-3">
-            <span class="inline-block rounded-md px-2 py-0.5 text-[11px] font-semibold ${row.badge}">${row.company}</span>
-          </td>
-          <td class="px-3 py-3 font-medium text-ink dark:text-zinc-100">${row.person.split('（')[0]}</td>
-          <td class="px-4 py-3 leading-relaxed text-muted dark:text-zinc-400">${row.focus}</td>
-        </tr>
-      `).join('');
-    }
-
-    // 5. 打开指定周报视图
-    window.openIssue = function (issueId) {
-      const issue = ISSUES.find((i) => i.id === issueId);
-      if (!issue) return;
-
-      state.view = 'issue';
-      state.currentIssueId = issueId;
-      state.selectedCompany = 'all';
-      state.issueQuery = '';
-      document.getElementById('issue-search').value = '';
-
-      document.getElementById('view-home').classList.add('hidden');
-      document.getElementById('view-issue').classList.remove('hidden');
-      const headerHomeBtn = document.getElementById('header-home-btn');
-      headerHomeBtn.classList.remove('hidden');
-      headerHomeBtn.classList.add('inline-flex');
-
-      const stats = getIssueStats(issue);
-      document.getElementById('issue-badge').textContent = issue.badge;
-      document.getElementById('issue-dates').textContent = issue.dates;
-      document.getElementById('issue-stats').textContent = `${stats.personCount} 位人物 · ${stats.itemCount} 条动态 · 约 ${stats.charCount} 字`;
-      document.getElementById('issue-title').textContent = issue.title;
-      document.getElementById('issue-summary').textContent = issue.summary;
-
-      renderCompanyFilters(issue);
-      renderAnchors(issue);
-      renderIssueEntries(issue);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-
-    // 返回总入口
-    window.goHome = function () {
-      state.view = 'home';
-      state.currentIssueId = null;
-      document.getElementById('view-issue').classList.add('hidden');
-      document.getElementById('view-home').classList.remove('hidden');
-      const headerHomeBtn = document.getElementById('header-home-btn');
-      headerHomeBtn.classList.add('hidden');
-      headerHomeBtn.classList.remove('inline-flex');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-
-    // 渲染公司筛选栏
-    function renderCompanyFilters(issue) {
-      const container = document.getElementById('company-filters');
-      const presentKeys = new Set(issue.entries.map((e) => e.companyKey));
-      const tabs = [{ key: 'all', label: '全部' }];
-      WATCHLIST.forEach((w) => {
-        if (presentKeys.has(w.key)) {
-          tabs.push({ key: w.key, label: w.company.replace(' / ', '·') });
-        }
-      });
-
-      container.innerHTML = tabs.map((t) => {
-        const active = state.selectedCompany === t.key;
-        const cls = active
-          ? 'bg-ink text-paper dark:bg-zinc-100 dark:text-zinc-900'
-          : 'border border-line bg-paper text-muted hover:text-ink dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100';
-        return `
-          <button
-            type="button"
-            onclick="selectCompanyFilter('${t.key}')"
-            class="rounded-lg px-3 py-1.5 text-xs font-semibold transition ${cls}"
-          >
-            ${t.label}
-          </button>
-        `;
-      }).join('');
-    }
-
-    window.selectCompanyFilter = function (key) {
-      state.selectedCompany = key;
-      const issue = ISSUES.find((i) => i.id === state.currentIssueId);
-      if (!issue) return;
-      renderCompanyFilters(issue);
-      renderIssueEntries(issue);
-    };
-
-    // 渲染快捷锚点
-    function renderAnchors(issue) {
-      const el = document.getElementById('person-anchors');
-      el.innerHTML = issue.entries.map((entry) => `
-        <a
-          href="#entry-${entry.companyKey}"
-          onclick="selectCompanyFilter('all')"
-          class="rounded-md bg-zinc-100 px-2.5 py-1 text-zinc-700 transition hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
-        >
-          ${entry.person.split('（')[0]}
-        </a>
-      `).join('');
-    }
-
-    // 渲染当期动态条目
-    function renderIssueEntries(issue) {
-      const listEl = document.getElementById('issue-entries');
-      const emptyEl = document.getElementById('issue-empty');
-      const q = state.issueQuery.trim().toLowerCase();
-
-      const filtered = issue.entries.filter((entry) => {
-        if (state.selectedCompany !== 'all' && entry.companyKey !== state.selectedCompany) return false;
-        if (!q) return true;
-        const hay = [
-          entry.company,
-          entry.person,
-          entry.tags.join(' '),
-          entry.items.map((it) => `${it.heading} ${it.body}`).join(' ')
-        ].join(' ').toLowerCase();
-        return hay.includes(q);
-      });
-
-      if (filtered.length === 0) {
-        listEl.innerHTML = '';
-        emptyEl.classList.remove('hidden');
-        return;
+        html += `</div>`;
       }
-
-      emptyEl.classList.add('hidden');
-      listEl.innerHTML = filtered.map((entry) => {
-        const meta = getCompanyMeta(entry.companyKey);
-        return `
-          <article
-            id="entry-${entry.companyKey}"
-            class="print-card scroll-mt-24 rounded-2xl border border-line bg-surface p-5 shadow-card dark:border-zinc-800 dark:bg-zinc-900 sm:p-7"
-          >
-            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4 dark:border-zinc-800">
-              <div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="rounded-md px-2.5 py-0.5 text-xs font-semibold ${meta.badge}">${entry.company}</span>
-                  <span class="text-xs text-muted dark:text-zinc-400">${entry.date}</span>
-                </div>
-                <h2 class="mt-2 font-serif text-lg font-bold sm:text-xl">${entry.person}</h2>
-              </div>
-              <div class="flex flex-wrap gap-1.5">
-                ${entry.tags.map((tag) => `<span class="rounded-full border border-line bg-paper px-2.5 py-0.5 text-[11px] font-medium text-muted dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-400">#${tag}</span>`).join('')}
-              </div>
-            </div>
-
-            <div class="mt-4 space-y-4">
-              ${entry.items.map((item) => `
-                <div>
-                  <h3 class="text-sm font-bold text-ink dark:text-zinc-100 sm:text-[15px]">${item.heading}</h3>
-                  <p class="mt-1.5 text-sm leading-7 text-muted dark:text-zinc-300 sm:text-[15px]">${item.body}</p>
-                </div>
-              `).join('')}
-            </div>
-          </article>
-        `;
-      }).join('');
+      app.innerHTML = html;
     }
 
-    // 页内搜索
-    window.handleIssueSearch = function (val) {
-      state.issueQuery = val;
-      const issue = ISSUES.find((i) => i.id === state.currentIssueId);
-      if (issue) renderIssueEntries(issue);
-    };
+    function showWeek(weekId) {
+      currentWeekId = weekId;
+      activeCompany = "全部";
+      document.getElementById("backBtn").style.display = "inline-block";
+      renderWeek();
+    }
 
-    // 全局跨期搜索
-    window.handleGlobalSearch = function (val) {
-      const q = val.trim().toLowerCase();
-      const box = document.getElementById('global-search-results');
-      const list = document.getElementById('global-search-list');
-      const countEl = document.getElementById('global-search-count');
-
-      if (!q) {
-        box.classList.add('hidden');
-        return;
-      }
-
-      const hits = [];
-      ISSUES.forEach((issue) => {
-        issue.entries.forEach((entry) => {
-          entry.items.forEach((item) => {
-            const hay = `${issue.label} ${entry.company} ${entry.person} ${item.heading} ${item.body}`.toLowerCase();
-            if (hay.includes(q)) {
-              hits.push({ issueId: issue.id, issueLabel: issue.label, company: entry.company, person: entry.person, heading: item.heading, body: item.body });
-            }
-          });
-        });
+    function renderWeek() {
+      const week = store.weeks.find(w => w.id === currentWeekId);
+      if (!week) return showHub();
+      const companies = ["全部", ...new Set(week.days.flatMap(d => d.items.map(i => i.company)))];
+      let html = `<h2 style="margin-top:0;">${week.title}</h2><div class="filters">`;
+      companies.forEach(c => {
+        html += `<button class="btn ${activeCompany === c ? "active" : ""}" onclick="activeCompany='${c}'; renderWeek();">${c}</button>`;
       });
+      html += `</div>`;
 
-      countEl.textContent = hits.length;
-      box.classList.remove('hidden');
+      week.days.forEach(d => {
+        const filtered = activeCompany === "全部" ? d.items : d.items.filter(i => i.company === activeCompany);
+        if (!filtered.length) return;
+        html += `<div class="day-title">${d.date}</div>`;
+        html += filtered.map(it => renderItem(it)).join("");
+      });
+      document.getElementById("app").innerHTML = html;
+    }
 
-      if (hits.length === 0) {
-        list.innerHTML = '<p class="text-xs text-muted dark:text-zinc-400">未检索到匹配的动态内容。</p>';
-        return;
-      }
-
-      list.innerHTML = hits.map((h) => `
-        <button
-          type="button"
-          onclick="openIssue('${h.issueId}')"
-          class="rounded-xl border border-line bg-surface p-3.5 text-left transition hover:border-brand dark:border-zinc-700 dark:bg-zinc-900"
-        >
-          <div class="flex items-center justify-between gap-2 text-[11px] font-medium text-muted dark:text-zinc-400">
-            <span>${h.issueLabel} · ${h.company}</span>
-            <span class="text-brand">查看整期 →</span>
+    function renderItem(it, extraDate = "") {
+      return `
+        <div class="card item-card">
+          <div class="item-head">
+            <div><span class="badge">${it.company}</span> <b style="margin-left:6px;">${it.leader}</b></div>
+            <span class="tag">${extraDate ? extraDate + " · " : ""}${it.tag || ""}</span>
           </div>
-          <p class="mt-1 text-xs font-bold text-ink dark:text-zinc-100">${h.heading}</p>
-          <p class="mt-1 line-clamp-2 text-xs leading-5 text-muted dark:text-zinc-400">${h.body}</p>
-        </button>
-      `).join('');
-    };
-
-    window.clearGlobalSearch = function () {
-      const input = document.getElementById('global-search');
-      input.value = '';
-      handleGlobalSearch('');
-    };
-
-    // 6. 深色模式切换与持久化
-    window.toggleTheme = function () {
-      const root = document.documentElement;
-      const isDark = root.classList.toggle('dark');
-      document.getElementById('icon-moon').classList.toggle('hidden', isDark);
-      document.getElementById('icon-sun').classList.toggle('hidden', !isDark);
-      try {
-        localStorage.setItem('ai-weekly-theme', isDark ? 'dark' : 'light');
-      } catch (e) {}
-    };
-
-    function initTheme() {
-      try {
-        const saved = localStorage.getItem('ai-weekly-theme');
-        if (saved === 'dark') {
-          document.documentElement.classList.add('dark');
-          document.getElementById('icon-moon').classList.add('hidden');
-          document.getElementById('icon-sun').classList.remove('hidden');
-        }
-      } catch (e) {}
+          <div class="headline">${it.headline}</div>
+          <div class="summary">${it.summary}</div>
+          <div class="impact"><b>影响与看点：</b>${it.impact}</div>
+        </div>`;
     }
 
-    // 初始化渲染
-    initTheme();
-    renderHome();
+    loadData();
   </script>
 </body>
 </html>
