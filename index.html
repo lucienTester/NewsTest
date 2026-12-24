@@ -38,17 +38,19 @@
       width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border);
       background: var(--card); color: var(--text); font-size: 14px; margin-bottom: 20px;
     }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .section-header {
+      display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px;
+      margin: 8px 0 12px;
+    }
+    .section-title { font-size: 20px; font-weight: 700; margin: 0; }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 18px; transition: transform .15s, border-color .15s;
+      padding: 18px; transition: border-color .15s;
     }
-    .week-card { cursor: pointer; }
-    .week-card:hover { transform: translateY(-2px); border-color: var(--accent); }
-    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 24px; }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 20px; }
     .day-title {
       font-size: 15px; font-weight: 700; color: var(--accent);
-      margin: 28px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border);
+      margin: 22px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border);
     }
     .item-card { margin-bottom: 14px; }
     .item-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
@@ -60,18 +62,40 @@
     .headline { font-size: 16px; font-weight: 700; margin: 6px 0; }
     .summary { font-size: 14px; margin: 6px 0; }
     .impact { font-size: 13px; color: var(--muted); background: var(--bg); padding: 8px 12px; border-radius: 8px; margin-top: 8px; }
-    .empty { text-align: center; padding: 60px 20px; color: var(--muted); }
+    .empty { text-align: center; padding: 48px 20px; color: var(--muted); }
+
+    /* 往期周报折叠样式 */
+    .archive-section { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--border); }
+    .archive-title { font-size: 17px; font-weight: 700; margin: 0 0 14px; color: var(--text); }
+    details.week-accordion {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      margin-bottom: 12px; overflow: hidden;
+    }
+    details.week-accordion summary {
+      list-style: none; cursor: pointer; padding: 14px 18px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      font-weight: 600; user-select: none;
+    }
+    details.week-accordion summary::-webkit-details-marker { display: none; }
+    details.week-accordion summary:hover { background: var(--accent-soft); }
+    .summary-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .summary-right { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .chevron {
+      display: inline-block; transition: transform .2s ease; color: var(--muted); font-size: 12px;
+    }
+    details.week-accordion[open] .chevron { transform: rotate(90deg); color: var(--accent); }
+    details.week-accordion[open] summary { border-bottom: 1px solid var(--border); }
+    .archive-body { padding: 4px 18px 18px; }
   </style>
 </head>
 <body>
   <header>
     <div class="nav">
       <div>
-        <div class="brand" onclick="showHub()">AI 核心人员动态周报</div>
+        <div class="brand" onclick="searchQuery=''; activeCompany='全部'; renderHome();">AI 核心人员动态周报</div>
         <div class="meta" id="updatedAt">正在加载最新数据...</div>
       </div>
       <div style="display:flex; gap:8px;">
-        <button class="btn" id="backBtn" style="display:none;" onclick="showHub()">← 返回总入口</button>
         <button class="btn" onclick="toggleTheme()">切换深浅色</button>
       </div>
     </div>
@@ -81,7 +105,6 @@
 
   <script>
     let store = { updated_at: "", weeks: [] };
-    let currentWeekId = null;
     let activeCompany = "全部";
     let searchQuery = "";
 
@@ -98,7 +121,7 @@
         if (!res.ok) throw new Error("暂无 data.json");
         store = await res.json();
         document.getElementById("updatedAt").textContent = `最近自动更新：${store.updated_at || "刚刚"}`;
-        showHub();
+        renderHome();
       } catch (e) {
         document.getElementById("updatedAt").textContent = "等待首次自动抓取";
         document.getElementById("app").innerHTML = `
@@ -109,64 +132,89 @@
       }
     }
 
-    function showHub() {
-      currentWeekId = null;
-      document.getElementById("backBtn").style.display = "none";
+    function getWeekRange(week) {
+      const dates = (week.days || []).map(d => d.date);
+      if (!dates.length) return "";
+      return dates.length > 1 ? `${dates[dates.length - 1]} 至 ${dates[0]}` : dates[0];
+    }
+
+    function renderHome() {
       const app = document.getElementById("app");
       const q = searchQuery.trim().toLowerCase();
 
-      let html = `<input class="search-bar" placeholder="搜索人物、公司或关键词（支持跨周检索）..." value="${searchQuery}" oninput="searchQuery=this.value; showHub();" />`;
+      let html = `<input class="search-bar" placeholder="搜索人物、公司或关键词（支持跨周检索）..." value="${escapeAttr(searchQuery)}" oninput="searchQuery=this.value; renderHome();" />`;
 
+      if (!store.weeks || !store.weeks.length) {
+        app.innerHTML = html + `<div class="empty">暂无周报数据</div>`;
+        return;
+      }
+
+      // 搜索模式：跨所有周展示匹配结果
       if (q) {
         const matches = [];
-        store.weeks.forEach(w => w.days.forEach(d => d.items.forEach(it => {
+        store.weeks.forEach(w => (w.days || []).forEach(d => (d.items || []).forEach(it => {
           const blob = `${it.company} ${it.leader} ${it.headline} ${it.summary} ${it.impact}`.toLowerCase();
           if (blob.includes(q)) matches.push({ ...it, date: d.date, weekTitle: w.title });
         })));
-        html += `<h3>搜索结果（${matches.length} 条）</h3>`;
-        html += matches.length ? matches.map(it => renderItem(it, `${it.date} · ${it.weekTitle}`)).join("") : `<div class="empty">未找到匹配内容</div>`;
-      } else {
-        html += `<h3>周报归档总入口</h3><div class="grid">`;
-        store.weeks.forEach(w => {
-          const totalItems = w.days.reduce((sum, d) => sum + d.items.length, 0);
-          const dates = w.days.map(d => d.date);
-          const range = dates.length > 1 ? `${dates[dates.length - 1]} 至 ${dates[0]}` : (dates[0] || "");
-          html += `
-            <div class="card week-card" onclick="showWeek('${w.id}')">
-              <div style="font-size:17px;font-weight:700;margin-bottom:6px;">${w.title}</div>
-              <div class="meta">${range}</div>
-              <div style="margin-top:12px;font-size:13px;">已收录 <b>${w.days.length}</b> 天 · 共 <b>${totalItems}</b> 条核心动态 →</div>
-            </div>`;
-        });
-        html += `</div>`;
+        html += `<h3 style="margin:0 0 14px;">搜索结果（${matches.length} 条）</h3>`;
+        html += matches.length
+          ? matches.map(it => renderItem(it, `${it.date} · ${it.weekTitle}`)).join("")
+          : `<div class="empty">未找到匹配内容</div>`;
+        app.innerHTML = html;
+        return;
       }
-      app.innerHTML = html;
-    }
 
-    function showWeek(weekId) {
-      currentWeekId = weekId;
-      activeCompany = "全部";
-      document.getElementById("backBtn").style.display = "inline-block";
-      renderWeek();
-    }
+      // 1. 直接展示当周（最新一周）
+      const currentWeek = store.weeks[0];
+      const currentRange = getWeekRange(currentWeek);
+      const companies = ["全部", ...new Set((currentWeek.days || []).flatMap(d => (d.items || []).map(i => i.company)))];
 
-    function renderWeek() {
-      const week = store.weeks.find(w => w.id === currentWeekId);
-      if (!week) return showHub();
-      const companies = ["全部", ...new Set(week.days.flatMap(d => d.items.map(i => i.company)))];
-      let html = `<h2 style="margin-top:0;">${week.title}</h2><div class="filters">`;
+      html += `
+        <div class="section-header">
+          <h2 class="section-title">本周动态 · ${currentWeek.title}</h2>
+          <span class="meta">${currentRange}</span>
+        </div>
+        <div class="filters">`;
       companies.forEach(c => {
-        html += `<button class="btn ${activeCompany === c ? "active" : ""}" onclick="activeCompany='${c}'; renderWeek();">${c}</button>`;
+        html += `<button class="btn ${activeCompany === c ? "active" : ""}" onclick="activeCompany='${escapeAttr(c)}'; renderHome();">${c}</button>`;
       });
       html += `</div>`;
 
-      week.days.forEach(d => {
+      (currentWeek.days || []).forEach(d => {
         const filtered = activeCompany === "全部" ? d.items : d.items.filter(i => i.company === activeCompany);
         if (!filtered.length) return;
         html += `<div class="day-title">${d.date}</div>`;
         html += filtered.map(it => renderItem(it)).join("");
       });
-      document.getElementById("app").innerHTML = html;
+
+      // 2. 往期周报折叠归档
+      const pastWeeks = store.weeks.slice(1);
+      if (pastWeeks.length) {
+        html += `<div class="archive-section"><div class="archive-title">往期周报归档（共 ${pastWeeks.length} 周）</div>`;
+        pastWeeks.forEach(w => {
+          const totalItems = (w.days || []).reduce((sum, d) => sum + (d.items || []).length, 0);
+          const range = getWeekRange(w);
+          html += `
+            <details class="week-accordion">
+              <summary>
+                <div class="summary-left">
+                  <span class="chevron">▶</span>
+                  <span>${w.title}</span>
+                  <span class="meta">${range}</span>
+                </div>
+                <span class="summary-right">${(w.days || []).length} 天 · ${totalItems} 条动态</span>
+              </summary>
+              <div class="archive-body">`;
+          (w.days || []).forEach(d => {
+            html += `<div class="day-title">${d.date}</div>`;
+            html += (d.items || []).map(it => renderItem(it)).join("");
+          });
+          html += `</div></details>`;
+        });
+        html += `</div>`;
+      }
+
+      app.innerHTML = html;
     }
 
     function renderItem(it, extraDate = "") {
@@ -180,6 +228,10 @@
           <div class="summary">${it.summary}</div>
           <div class="impact"><b>影响与看点：</b>${it.impact}</div>
         </div>`;
+    }
+
+    function escapeAttr(str) {
+      return String(str).replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     }
 
     loadData();
